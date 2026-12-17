@@ -1,0 +1,33 @@
+[paths]
+reference = "output/test_images/original_1.png" #記入前の基準画像
+line_dir  = "output/line/line"   #extract_line.py が出した手書き線
+guide_dir = "output/line/guide"  #extract_line.py が出した赤い基準線
+targets   = "page_*.png"
+output    = "output/score"
+
+[marker]
+#基準画像から8個のマーカーを探す条件 (align.toml と同じ値)
+hsv_lower       = [15, 60, 150]
+hsv_upper       = [30, 235, 255]
+#マーカーは 26,120〜30,914 px、次に大きい成分は 185 px なので間は広い
+marker_min_area = 20000
+erase_px        = 16  #印刷された始点マーカーを消すときの膨張量 [px]
+
+[guide]
+#赤い基準線から手書きの赤い丸数字を除く条件 (extract_line.toml の [guide] と同じ)
+blob_area  = 800
+blob_long  = 300
+blob_ratio = 0.3
+
+[score]
+dpi          = 600   #1 px = 25.4/600 = 0.04233 mm
+#線の本体とみなす成分の長辺 [px]。これ未満は点や汚れなので最大値に使わない
+body_long    = 300
+#基準線からこれ以上離れた成分はコース外の混入 (白いコース内の最大は 20.9 mm)
+max_dev_mm   = 25.0
+#マーカーを結ぶ線分が本当に辺かどうかを被覆率で判定するときの許容幅 [mm]
+edge_near_mm = 3.0
+
+[map]
+scale   = 0.25  #ヒートマップの縮小率
+thicken = 9     #見えるように太らせる量 [px]
