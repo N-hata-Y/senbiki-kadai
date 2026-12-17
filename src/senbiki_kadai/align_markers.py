@@ -87,17 +87,19 @@ def _dot_template(radius: int) -> np.ndarray:
 
 def _subpixel_peak(res: np.ndarray, px: int, py: int) -> tuple[float, float]:
     """相関マップのピーク位置を2次関数補間でサブピクセル化"""
+
     def offset(a: float, b: float, c: float) -> float:
         d = a - 2 * b + c
         return 0.5 * (a - c) / d if d != 0 else 0.0
 
-    dx = offset(*res[py, px - 1:px + 2]) if 0 < px < res.shape[1] - 1 else 0.0
-    dy = offset(*res[py - 1:py + 2, px]) if 0 < py < res.shape[0] - 1 else 0.0
+    dx = offset(*res[py, px - 1 : px + 2]) if 0 < px < res.shape[1] - 1 else 0.0
+    dy = offset(*res[py - 1 : py + 2, px]) if 0 < py < res.shape[0] - 1 else 0.0
     return px + dx, py + dy
 
 
-def _find_center_dot(img: np.ndarray, cx: float, cy: float,
-                     cfg: MarkerConfig) -> tuple[float, float]:
+def _find_center_dot(
+    img: np.ndarray, cx: float, cy: float, cfg: MarkerConfig
+) -> tuple[float, float]:
     """(cx, cy) 周辺で黒い円盤 (マーカー中央の黒点) を正規化相互相関で探す。
     明るさの違いや、黒点を通る鉛筆・ペンの線に強い。"""
     tmpl = _dot_template(cfg.dot_radius)
@@ -110,8 +112,10 @@ def _find_center_dot(img: np.ndarray, cx: float, cy: float,
     res = cv2.matchTemplate(roi, tmpl, cv2.TM_CCOEFF_NORMED)
     _, score, _, (px, py) = cv2.minMaxLoc(res)
     if score < cfg.min_dot_score:
-        raise RuntimeError(f"マーカー ({cx:.0f}, {cy:.0f}) の中央の黒点が見つかりません "
-                           f"(一致度 {score:.2f} < {cfg.min_dot_score})")
+        raise RuntimeError(
+            f"マーカー ({cx:.0f}, {cy:.0f}) の中央の黒点が見つかりません "
+            f"(一致度 {score:.2f} < {cfg.min_dot_score})"
+        )
     sx, sy = _subpixel_peak(res, px, py)
     return x0 + sx + half, y0 + sy + half
 
@@ -159,8 +163,13 @@ def _rms(a: np.ndarray, b: np.ndarray) -> float:
     return float(np.sqrt(((a - b) ** 2).sum(axis=1).mean()))
 
 
-def estimate_transform(src: np.ndarray, dst: np.ndarray, method: str,
-                       robust: bool = False, ransac_thresh: float = 3.0) -> np.ndarray:
+def estimate_transform(
+    src: np.ndarray,
+    dst: np.ndarray,
+    method: str,
+    robust: bool = False,
+    ransac_thresh: float = 3.0,
+) -> np.ndarray:
     """src (対象画像) → dst (基準画像) の変換。
 
     robust=False: 全点の最小二乗 (誤差を全マーカーに均等に分散)
@@ -172,11 +181,15 @@ def estimate_transform(src: np.ndarray, dst: np.ndarray, method: str,
     if method == "affine":
         M, _ = cv2.estimateAffine2D(s, d, method=cv2.RANSAC, ransacReprojThreshold=th)
     elif method == "similarity":
-        M, _ = cv2.estimateAffinePartial2D(s, d, method=cv2.RANSAC,
-                                           ransacReprojThreshold=th)
+        M, _ = cv2.estimateAffinePartial2D(
+            s, d, method=cv2.RANSAC, ransacReprojThreshold=th
+        )
     elif method == "homography":
-        M, _ = (cv2.findHomography(s, d, cv2.RANSAC, th) if robust
-                else cv2.findHomography(s, d, 0))
+        M, _ = (
+            cv2.findHomography(s, d, cv2.RANSAC, th)
+            if robust
+            else cv2.findHomography(s, d, 0)
+        )
     else:
         raise ValueError(f"未対応の method: {method}")
     if M is None:
