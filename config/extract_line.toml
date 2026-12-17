@@ -1,0 +1,48 @@
+[paths]
+aligned_dir = "output/aligned/aligned" #位置合わせ済み画像
+reference = "output/test_images/original_1.png"
+transforms = "output/aligned/transforms.csv"
+targets = "page_*.png"
+output_dir = "output/line"
+
+[mask]
+#基準画像で白いコースと緑の背景を判定する条件
+white_s_max = 40 
+white_v_min = 240
+green_v_min = 200
+
+#印刷物マスクの膨張量　＝　max_px * residual_scale
+residual_scale = 4.0
+dilate_min = 8
+dilate_max = 16
+
+[blackhat]
+ksize = 31 #blackhatカーネルの円の直径
+
+[threshold]
+s_max = 0 #0なら大津法
+hi = 0
+lo_ratio = 0.5 #下側　＝　上側＊lo_ratio
+
+[postprocess]
+min_area = 50 #線幅１０px*長さ20px 相当
+close_ksize = 5
+
+[shape_filter]
+shape_enabled = true
+blob_min_area = 1000    # これ未満は min_area 側で処理する
+blob_max_long = 200     # 丸数字の長辺は 105〜148 px
+blob_min_aspect = 0.6
+
+[guide]
+# 赤い基準線から 印刷された始点マーカー と 手書きの赤い丸数字 を除く条件
+guide_blob_area  = 800   # これ未満は経路の断片として残す
+guide_blob_long  = 300   # 赤い丸数字の長辺は 105〜148 px
+guide_blob_ratio = 0.3   # 短軸/長軸。直線 0.002〜0.014、丸数字 0.379〜0.968
+
+[output]
+save_debug = true
+debug_scale = 0.25
+
+
+
